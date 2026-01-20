@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>格林童話風｜Realtime Database 留言板</title>
+  <style>
+    :root{
+      /* 你指定的色票（格林童話風） */
+      --fm-bg: #f0dbc4;
+      --fm-bg-alt: #f0b1b9;
+      --fm-text-main: #53a871;
+      --fm-text-muted: #2f2f2f;
+      --fm-accent: #ed8598;
+      --fm-soft-blue: #b7c6d9;
+      --fm-soft-pink: #d9b7b7;
+      --fm-soft-sand: #e7ddd0;
+
+      --shadow: 0 18px 40px rgba(47,47,47,.18);
+      --shadow-soft: 0 10px 22px rgba(47,47,47,.12);
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--fm-text-muted);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background:
+        radial-gradient(1200px 600px at 15% 0%, rgba(237,133,152,.28), transparent 60%),
+        radial-gradient(900px 500px at 85% 10%, rgba(183,198,217,.35), transparent 55%),
+        linear-gradient(180deg, var(--fm-bg), var(--fm-soft-sand));
+    }
+
+    .wrap{
+      max-width: 980px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
+
+    .header{
+      display: grid;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .title{
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    h1{
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: .5px;
+      color: var(--fm-text-muted);
+    }
+
+    .badge{
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(240,177,185,.35);
+      border: 1px solid rgba(237,133,152,.45);
+      color: var(--fm-text-muted);
+    }
+    .dot{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--fm-text-main);
+      box-shadow: 0 0 0 3px rgba(83,168,113,.18);
+    }
+
+    .subtitle{
+      margin: 0;
+      color: rgba(47,47,47,.78);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .card{
+      background: rgba(255,255,255,.62);
+      border: 1px solid rgba(47,47,47,.10);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+      overflow: hidden;
+    }
+
+    .cardTop{
+      padding: 16px 16px 12px;
+      background:
+        linear-gradient(90deg, rgba(240,177,185,.38), rgba(183,198,217,.36));
+      border-bottom: 1px solid rgba(47,47,47,.08);
+    }
+
+    .cardBody{
+      padding: 16px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .grid{
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field{
+      display: grid;
+      gap: 6px;
+    }
+    label{
+      font-size: 12px;
+      color: rgba(47,47,47,.78);
+    }
+    input{
+      width: 100%;
+      padding: 12px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(47,47,47,.18);
+      outline: none;
+      background: rgba(255,255,255,.75);
+      color: var(--fm-text-muted);
+      box-shadow: var(--shadow-soft);
+    }
+    input:focus{
+      border-color: rgba(83,168,113,.75);
+      box-shadow: 0 0 0 4px rgba(83,168,113,.18), var(--shadow-soft);
+    }
+
+    .row{
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    button{
+      border: 0;
+      cursor: pointer;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(180deg, var(--fm-accent), rgba(237,133,152,.85));
+      color: #fff;
+      font-weight: 700;
+      letter-spacing: .5px;
+      box-shadow: 0 12px 22px rgba(237,133,152,.28);
+      transition: transform .08s ease, filter .15s ease;
+      min-width: 92px;
+    }
+    button:hover{ filter: brightness(1.03); }
+    button:active{ transform: translateY(1px); }
+    button:disabled{
+      opacity: .55;
+      cursor: not-allowed;
+      filter: grayscale(.2);
+    }
+
+    .hint{
+      font-size: 12px;
+      color: rgba(47,47,47,.68);
+    }
+
+    .split{
+      height: 1px;
+      background: rgba(47,47,47,.10);
+      margin: 4px 0 2px;
+    }
+
+    .listWrap{
+      padding: 14px 16px 16px;
+      background: rgba(255,255,255,.52);
+    }
+
+    .listHeader{
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .listTitle{
+      font-weight: 800;
+      color: var(--fm-text-main);
+      letter-spacing: .3px;
+    }
+
+    .pill{
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(183,198,217,.32);
+      border: 1px solid rgba(183,198,217,.75);
+      color: rgba(47,47,47,.85);
+    }
+
+    ol#messages{
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 10px;
+    }
+
+    .msg{
+      display: grid;
+      gap: 6px;
+      padding: 12px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(47,47,47,.10);
+      background:
+        linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.56));
+      box-shadow: var(--shadow-soft);
+    }
+
+    .msgTop{
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: baseline;
+      flex-wrap: wrap;
+    }
+
+    .who{
+      font-weight: 900;
+      color: var(--fm-text-main);
+    }
+
+    .time{
+      font-size: 12px;
+      color: rgba(47,47,47,.60);
+    }
+
+    .text{
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.55;
+    }
+
+    .empty{
+      padding: 14px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px dashed rgba(47,47,47,.22);
+      background: rgba(231,221,208,.35);
+      color: rgba(47,47,47,.72);
+      font-size: 14px;
+    }
+
+    @media (max-width: 720px){
+      .grid{ grid-template-columns: 1fr; }
+      .row{ grid-template-columns: 1fr; }
+      button{ width: 100%; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="title">
+        <h1>Realtime Database 留言板</h1>
+        <span class="badge"><span class="dot"></span> 同房間即時同步</span>
+      </div>
+      <p class="subtitle">
+        這是單一 HTML 的即時留言板（RTDB）。開兩個視窗（或另一台電腦）輸入相同房間代碼，留言就會同步出現。
+      </p>
+    </div>
+
+    <section class="card" aria-label="留言板">
+      <div class="cardTop">
+        <div class="hint">提示：房間代碼就像「故事篇章」，不同代碼就是不同留言串。</div>
+      </div>
+
+      <div class="cardBody">
+        <div class="grid">
+          <div class="field">
+            <label for="roomId">房間代碼</label>
+            <input id="roomId" value="default-room" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="name">名字</label>
+            <input id="name" value="匿名" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="text">留言</label>
+            <input id="text" placeholder="寫下一句話……（Enter 送出）" autocomplete="off" />
+          </div>
+          <button id="send" type="button">送出</button>
+        </div>
+
+        <div class="split"></div>
+
+        <div class="listWrap">
+          <div class="listHeader">
+            <div class="listTitle">留言</div>
+            <div class="pill">房間：<span id="roomLabel">default-room</span></div>
+          </div>
+
+          <div id="emptyState" class="empty">還沒有留言。寫下第一句童話吧。</div>
+          <ol id="messages"></ol>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, push, onChildAdded, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+      // ✅ 把這段換成你 Firebase Console 的 Web 設定（Project settings → Your apps → Config）
+        // 重要：databaseURL 要填「Realtime Database」那個 URL
+        const firebaseConfig = {
+          apiKey: "AIzaSyAiXNnPy0HExw0Tb8HbLKfKI7YLrJ-xjEw",
+          authDomain: "life-s-message-board.firebaseapp.com",
+          databaseURL: "https://life-s-message-board-default-rtdb.asia-southeast1.firebasedatabase.app",
+          projectId: "life-s-message-board",
+          storageBucket: "life-s-message-board.firebasestorage.app",
+          messagingSenderId: "637815233331",
+          appId: "1:637815233331:web:acd4049929619f2d787c46"
+        };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const roomIdEl = document.getElementById("roomId");
+    const nameEl = document.getElementById("name");
+    const textEl = document.getElementById("text");
+    const sendBtn = document.getElementById("send");
+    const messagesEl = document.getElementById("messages");
+    const emptyStateEl = document.getElementById("emptyState");
+    const roomLabelEl = document.getElementById("roomLabel");
+
+    function fmtTime(ts){
+      if (!ts) return "";
+      try{
+        return new Date(ts).toLocaleString("zh-TW", { hour12: false });
+      }catch{
+        return "";
+      }
+    }
+
+    function setEmptyState(){
+      const hasAny = messagesEl.children.length > 0;
+      emptyStateEl.style.display = hasAny ? "none" : "block";
+    }
+
+    function renderMessage(msg){
+      const li = document.createElement("li");
+      li.className = "msg";
+
+      const top = document.createElement("div");
+      top.className = "msgTop";
+
+      const who = document.createElement("div");
+      who.className = "who";
+      who.textContent = (msg?.name || "匿名").toString().slice(0, 30);
+
+      const time = document.createElement("div");
+      time.className = "time";
+      time.textContent = fmtTime(msg?.ts);
+
+      const text = document.createElement("div");
+      text.className = "text";
+      text.textContent = (msg?.text || "").toString();
+
+      top.appendChild(who);
+      top.appendChild(time);
+      li.appendChild(top);
+      li.appendChild(text);
+
+      messagesEl.appendChild(li);
+      setEmptyState();
+
+      // 視覺上更像聊天室：新訊息來就捲到底
+      li.scrollIntoView({ block: "end", behavior: "smooth" });
+    }
+
+    function clearMessages(){
+      messagesEl.innerHTML = "";
+      setEmptyState();
+    }
+
+    function listenRoom(roomId){
+      clearMessages();
+      roomLabelEl.textContent = roomId || "(未設定)";
+
+      const messagesRef = ref(db, `rooms/${roomId}/messages`);
+      const q = query(messagesRef, limitToLast(80));
+
+      onChildAdded(q, (snap) => {
+        const msg = snap.val();
+        if (!msg || typeof msg.text !== "string") return;
+        renderMessage(msg);
+      });
+    }
+
+    async function sendMessage(){
+      const roomId = roomIdEl.value.trim();
+      const name = nameEl.value.trim() || "匿名";
+      const text = textEl.value.trim();
+
+      if (!roomId){
+        alert("請輸入房間代碼");
+        roomIdEl.focus();
+        return;
+      }
+      if (!text) {
+        textEl.focus();
+        return;
+      }
+
+      sendBtn.disabled = true;
+      try{
+        const messagesRef = ref(db, `rooms/${roomId}/messages`);
+        await push(messagesRef, { name, text, ts: Date.now() });
+        textEl.value = "";
+        textEl.focus();
+      } catch (err){
+        console.error(err);
+        alert("送出失敗，請打開 F12 → Console 看錯誤訊息（常見是規則或 databaseURL）。");
+      } finally{
+        sendBtn.disabled = false;
+      }
+    }
+
+    // 初始監聽
+    listenRoom(roomIdEl.value.trim() || "default-room");
+
+    // 送出
+    sendBtn.addEventListener("click", sendMessage);
+    textEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    // 切換房間：用「重新載入監聽」的方式（簡單、直覺）
+    roomIdEl.addEventListener("change", () => {
+      const rid = roomIdEl.value.trim();
+      if (!rid) return;
+      listenRoom(rid);
+    });
+  </script>
+</body>
+</html>
